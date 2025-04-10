@@ -1,0 +1,119 @@
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #1a1a2e;
+    font-family: sans-serif;
+    color: #e0e0e0;
+    overflow: hidden;
+}
+
+.container {
+    text-align: center;
+    background-color: #162447;
+    padding: 30px 40px;
+    border-radius: 15px;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+}
+
+h1 {
+    color: #e43f5a;
+    margin-bottom: 20px;
+    text-shadow: 0 0 5px #e43f5a;
+}
+
+#vampire-container {
+    width: 200px;
+    height: 250px;
+    margin: 20px auto;
+    transition: transform 0.3s ease-in-out;
+}
+
+#vampire {
+    width: 100%;
+    height: 100%;
+}
+
+/* Transitions for smooth changes */
+#eyes circle, #mouth polygon, #mouth path {
+    transition: all 0.3s ease-in-out;
+}
+.eye-glow {
+     transition: opacity 0.3s ease-in-out;
+}
+
+
+/* Fed State */
+#vampire.fed #pupil-left,
+#vampire.fed #pupil-right {
+    fill: red;
+}
+#vampire.fed .eye-glow {
+    opacity: 0.8;
+}
+
+#vampire.fed #mouth-line {
+    d: path("M 85 170 Q 100 195 115 170"); /* Wider smile */
+    stroke: #e43f5a;
+}
+
+#vampire.fed #fang-left,
+#vampire.fed #fang-right {
+    opacity: 1;
+    transform-origin: top center;
+    animation: grow-fangs 0.3s ease-in-out forwards;
+}
+
+@keyframes grow-fangs {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+
+#vampire.fed {
+   animation: slight-shake 0.5s ease-in-out;
+}
+
+@keyframes slight-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px) rotate(-1deg); }
+  50% { transform: translateX(3px) rotate(1deg); }
+  75% { transform: translateX(-2px) rotate(-0.5deg); }
+}
+
+
+button {
+    padding: 12px 25px;
+    font-size: 1.1em;
+    cursor: pointer;
+    background-color: #e43f5a;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    margin-top: 20px;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+    box-shadow: 0 4px 8px rgba(228, 63, 90, 0.3);
+}
+
+button:hover {
+    background-color: #b82e46;
+}
+
+button:active {
+    transform: scale(0.95);
+    background-color: #a0283d;
+}
+
+#status-text {
+    margin-top: 15px;
+    font-style: italic;
+    color: #aaa;
+    height: 1.2em; /* Reserve space */
+    transition: color 0.3s ease;
+}
+
+#status-text.active {
+    color: #e43f5a;
+    font-weight: bold;
+}
+
