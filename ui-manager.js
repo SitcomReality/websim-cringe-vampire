@@ -1,23 +1,39 @@
 // UI rendering and management
 
 function updateUIBasedOnState(roomState, presence) {
-    if (!roomState) return;
-    
+    if (!roomState) {
+        console.warn("updateUIBasedOnState called with null roomState");
+        return;
+    }
+
     const phase = roomState.gamePhase || 'loading';
-    const myClientId = gameState.room.clientId;
-    const myPresence = presence[myClientId] || {};
+    const myClientId = gameState.room?.clientId; // Handle case where room might not be initialized yet
+    const myPresence = myClientId ? (presence[myClientId] || {}) : {};
     const teams = roomState.teams || {};
     const scores = roomState.scores || {};
     const teamScores = roomState.teamScores || { A: 0, B: 0 };
-    
+
     console.log(`Updating UI for phase: ${phase}`);
     container.dataset.phase = phase;
 
     // Update scores
-    updateScoreDisplay(myPresence.score || 0, teamScores);
-    
+    updateScoreDisplay(myPresence.score || scores[myClientId] || 0, teamScores); // Use roomState score as fallback
+
     // Update Scenario
-    scenarioText.textContent = roomState.scenario || (phase === 'waiting' ? 'Waiting for players...' : 'Loading scenario...');
+    if (phase === 'game-over' && roomState.gameWinner) {
+         const winner = roomState.gameWinner;
+         const allPlayers = { ...(gameState.room?.peers || {}), ...(roomState.aiPlayers || {}) };
+         if (winner.type === 'player') {
+             const winnerName = allPlayers[winner.id]?.username || 'Someone';
+             scenarioText.textContent = `GAME OVER! ${winnerName} is the ultimate Cringe Vampire!`;
+         } else if (winner.type === 'team') {
+             scenarioText.textContent = `GAME OVER! Team ${winner.id} achieves peak cringe!`;
+         } else {
+              scenarioText.textContent = `GAME OVER!`;
+         }
+    } else {
+        scenarioText.textContent = roomState.scenario || (phase === 'waiting' ? 'Waiting for players...' : 'Loading scenario...');
+    }
 
     // Update Player List (including AI and Teams)
     renderPlayers(gameState.room.peers, presence, roomState.aiPlayers || {}, teams, scores, roomState.vampires || {});
