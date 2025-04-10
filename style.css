@@ -8,6 +8,7 @@ body {
     color: #e0e0e0;
     padding: 20px;
     box-sizing: border-box;
+    margin: 0;
 }
 
 .container {
@@ -23,8 +24,34 @@ body {
 
 h1 {
     color: #e43f5a;
-    margin-bottom: 20px;
+    margin-bottom: 15px;
     text-shadow: 0 0 5px #e43f5a;
+}
+
+#game-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 8px;
+    background-color: #1f2a4d;
+    border-radius: 8px;
+}
+
+#team-scores {
+    display: flex;
+    gap: 15px;
+}
+
+.team-score[data-team="A"] {
+    color: #ff79c6;
+}
+
+.team-score[data-team="B"] {
+    color: #8be9fd;
+}
+
+#player-score {
+    font-weight: bold;
 }
 
 #game-area {
@@ -42,7 +69,7 @@ h1 {
 #players-area { grid-area: players; background: #2a3b64; padding: 15px; border-radius: 8px; }
 #input-area { grid-area: input; background: #2a3b64; padding: 15px; border-radius: 8px; }
 #submissions-area { grid-area: submissions; background: #2a3b64; padding: 15px; border-radius: 8px; }
-#results-area { grid-area: results; background: #1f2a4d; padding: 15px; border-radius: 8px; margin-top: 10px; }
+#results-area { grid-area: results; background: #1f2a4d; padding: 15px; border-radius: 8px; margin-top: 10px; position: relative; }
 
 #scenario-area h2,
 #players-area h2,
@@ -96,11 +123,17 @@ h1 {
 .player-card[data-team="B"] {
     border-color: #8be9fd; 
 }
-.player-card[data-team="C"] {
-    border-color: #50fa7b; 
-}
-.player-card[data-team="D"] {
-    border-color: #f1fa8c; 
+
+.player-score {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background-color: #1a1a2e;
+    color: #ffcc00;
+    font-size: 0.75em;
+    padding: 1px 4px;
+    border-radius: 10px;
+    font-weight: bold;
 }
 
 .player-avatar {
@@ -112,6 +145,18 @@ h1 {
 
 .player-card.ai-player::after {
     content: '🤖';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    font-size: 0.8em;
+    background: #1a1a2e;
+    border-radius: 50%;
+    padding: 1px;
+    line-height: 1;
+}
+
+.player-card.vampire::after {
+    content: '🧛';
     position: absolute;
     top: -5px;
     right: -5px;
@@ -199,6 +244,13 @@ button:disabled {
     border-radius: 5px;
     font-style: italic;
     color: #c0c0c0;
+    position: relative;
+}
+
+.submission-item.winner {
+    background-color: rgba(228, 63, 90, 0.3);
+    border: 1px solid #e43f5a;
+    color: #ffcc00;
 }
 
 #judging-status, #winner-announcement, #winning-response, #judgement-text {
@@ -217,6 +269,7 @@ button:disabled {
     font-weight: bold;
     color: #50fa7b; 
 }
+
 #winning-response {
     font-weight: bold;
     font-size: 1.1em;
@@ -225,6 +278,37 @@ button:disabled {
     padding: 5px;
     border-radius: 4px;
     display: inline-block;
+}
+
+/* Vampire animation */
+#vampire-animation {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+#vampire-animation.active {
+    opacity: 1;
+}
+
+.vampire-svg {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    fill: #e43f5a;
+    filter: drop-shadow(0 0 5px #e43f5a);
+    animation: float 3s infinite ease-in-out;
+}
+
+@keyframes float {
+    0% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(5deg); }
+    100% { transform: translateY(0px) rotate(0deg); }
 }
 
 /* Hide/Show elements based on game phase */
@@ -256,4 +340,32 @@ button:disabled {
     color: #e0e0e0;
     z-index: 10;
     border-radius: 15px; 
+}
+
+/* Animations */
+@keyframes cringe-feed {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(3); opacity: 0; }
+}
+
+.score-popup {
+    position: absolute;
+    color: #ffcc00;
+    font-weight: bold;
+    z-index: 100;
+    animation: cringe-feed 1.5s forwards;
+    pointer-events: none;
+}
+
+/* Responsive design */
+@media (max-width: 600px) {
+    #game-area {
+        grid-template-areas:
+            "scenario"
+            "players"
+            "input"
+            "submissions"
+            "results";
+        grid-template-columns: 1fr;
+    }
 }
