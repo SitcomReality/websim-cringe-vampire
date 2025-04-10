@@ -4,16 +4,25 @@ function handlePresenceUpdate(presence) {
     console.log("Presence updated:", presence);
     const peers = gameState.room.peers;
     const roomState = gameState.room.roomState;
-    const iAmHost = gameState.room.clientId === roomState?.hostClientId;
+    // Check if roomState and hostClientId exist before proceeding
+    if (!roomState || !roomState.hostClientId) {
+        console.log("Waiting for room state initialization...");
+        // Update UI with basic presence info even before full state is ready
+        renderPlayers(peers, presence);
+        return;
+    }
+    
+    const iAmHost = gameState.room.clientId === roomState.hostClientId;
 
-    // Update player rendering
+
+    // Update player rendering (now happens after potential host actions)
     renderPlayers(
-        peers, 
-        presence, 
-        roomState?.aiPlayers, 
-        roomState?.teams, 
-        roomState?.scores,
-        roomState?.vampires
+        peers,
+        presence,
+        roomState.aiPlayers,
+        roomState.teams,
+        roomState.scores,
+        roomState.vampires
     );
 
     if (iAmHost) {
@@ -35,6 +44,7 @@ function handlePresenceUpdate(presence) {
 
         // 2. Remove disconnected players from teams
         Object.keys(updatedTeams).forEach(clientId => {
+            // Only remove if not a peer AND not an AI player
             if (!peers[clientId] && !(roomState.aiPlayers || {})[clientId]) {
                 console.log(`Host removing ${clientId} from teams`);
                 delete updatedTeams[clientId];
@@ -46,7 +56,8 @@ function handlePresenceUpdate(presence) {
         const aiUpdate = manageAiPlayers(roomState, peers);
         if (aiUpdate) {
             needsUpdate = true;
-            updatedTeams = { ...updatedTeams, ...aiUpdate.teams };
+            // Merge AI team assignments, prioritizing existing human assignments
+            updatedTeams = { ...aiUpdate.teams, ...updatedTeams };
         }
 
         // 4. Update room state if changes occurred
@@ -56,13 +67,15 @@ function handlePresenceUpdate(presence) {
                 updateObj.aiPlayers = aiUpdate.aiPlayers;
             }
             gameState.room.updateRoomState(updateObj);
+            // Note: checkGameStartCondition will run when this state update is processed by handleRoomStateUpdate
         }
 
-        // 5. Check start condition
-        checkGameStartCondition();
+        // 5. Check start condition -- REMOVED FROM HERE
+        // We now rely on handleRoomStateUpdate to check the start condition *after* AI have potentially been added.
     }
 
-    // Update UI based on new state
+    // Update UI based on potentially updated local state (before network round trip)
+    // This provides slightly faster UI feedback for player joins/leaves
     updateUIBasedOnState(roomState, presence);
 }
 
@@ -72,17 +85,23 @@ function handleRoomStateUpdate(roomState) {
         console.warn("Received null/undefined room state");
         return;
     }
-    
+
     // Update UI based on the new state
     updateUIBasedOnState(roomState, gameState.room.presence);
 
-    // Host checks start condition after state change
+    // Host checks start condition *after* state change, ensuring AI additions are reflected
     checkGameStartCondition();
 }
 
 function checkGameStartCondition() {
     const room = gameState.room;
-    const { gamePhase, hostClientId, aiPlayers, teams } = room.roomState || {};
+    // Ensure room and roomState are fully initialized
+     if (!room || !room.roomState || !room.roomState.hostClientId) {
+        console.log("checkGameStartCondition: Waiting for room state initialization.");
+        return;
+    }
+    
+    const { gamePhase, hostClientId, aiPlayers, teams } = room.roomState;
     const numHumans = Object.keys(room.peers).length;
     const numAI = Object.keys(aiPlayers || {}).length;
     const totalPlayers = numHumans + numAI;
@@ -92,18 +111,26 @@ function checkGameStartCondition() {
 
     if (gamePhase === 'waiting' && totalPlayers >= GAME_CONFIG.MIN_PLAYERS) {
         console.log(`Enough players (${totalPlayers}), host starting the game.`);
-        
+
         // Use a short delay before starting to let players see who's joined
-        clearTimers();
+        clearTimers(); // Clear any previous start timer
         gameState.roundTimeout = setTimeout(() => {
             startNewRound();
         }, GAME_CONFIG.AUTO_START_DELAY);
-    } 
+    }
+    else if (gamePhase === 'waiting' && totalPlayers < GAME_CONFIG.MIN_PLAYERS) {
+        // If we are waiting and fall below min players (e.g. human leaves), cancel any pending start
+        console.log(`Not enough players (${totalPlayers}), cancelling auto-start timer if active.`);
+        clearTimers();
+        // Update UI to show waiting status again
+        updateWaitingOverlay(gamePhase, room.peers, aiPlayers || {});
+    }
     else if (gamePhase !== 'waiting' && numHumans < 1) {
-        // Reset if all humans leave
+        // Reset if all humans leave during an active game
         console.log("No human players left, returning to waiting state.");
         clearTimers();
         room.updateRoomState({
+            hostClientId: room.clientId, // Re-affirm host
             gamePhase: 'waiting',
             scenario: null,
             submissions: null,
@@ -113,6 +140,7 @@ function checkGameStartCondition() {
             teamScores: { A: 0, B: 0 },
             roundNumber: 0,
             vampires: {}
+            // Keep aiPlayers and teams as they might be needed immediately
         });
     }
 }

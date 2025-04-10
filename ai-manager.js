@@ -148,61 +148,68 @@ function manageAiPlayers(roomState, peers) {
     let updatedAiPlayers = { ...currentAiPlayers };
     let updatedTeams = { ...currentTeams };
     let needsUpdate = false;
-    
+
     // Calculate current player totals
     const humanPlayerCount = humanPlayerIds.length;
     const aiPlayerCount = Object.keys(updatedAiPlayers).length;
     const totalPlayers = humanPlayerCount + aiPlayerCount;
+    const hostExists = !!roomState.hostClientId; // Check if a host is set
 
-    // Only adjust AI players in waiting or results phase
-    const canAdjustAI = roomState.gamePhase === 'waiting' || roomState.gamePhase === 'results';
-    
+    // Only adjust AI players in waiting or results phase, and only if a host exists
+    const canAdjustAI = hostExists && (roomState.gamePhase === 'waiting' || roomState.gamePhase === 'results');
+
     if (canAdjustAI) {
-        // Add AI if needed to reach minimum players
-        if (humanPlayerCount > 0 && totalPlayers < GAME_CONFIG.MIN_PLAYERS) {
+        // Add AI if needed to reach minimum players, even if no humans are present yet
+        // (as long as a host exists to manage them).
+        if (totalPlayers < GAME_CONFIG.MIN_PLAYERS) {
             const targetToAdd = Math.min(
                 GAME_CONFIG.MIN_PLAYERS - totalPlayers,
                 GAME_CONFIG.MAX_AI_PLAYERS - aiPlayerCount
             );
-            
+
             if (targetToAdd > 0) {
                 // Add AI players
-                for (let i = 0; i < GAME_CONFIG.MAX_AI_PLAYERS; i++) {
+                // Use a stable loop approach for assigning IDs
+                let addedCount = 0;
+                for (let i = 0; addedCount < targetToAdd && Object.keys(updatedAiPlayers).length < GAME_CONFIG.MAX_AI_PLAYERS; i++) {
                     const aiId = `ai-${i}`;
-                    if (!updatedAiPlayers[aiId] && Object.keys(updatedAiPlayers).length < targetToAdd) {
+                    if (!updatedAiPlayers[aiId]) {
                         const teamCounts = calculateTeamCounts(updatedTeams, GAME_CONFIG.TEAM_IDS);
-                        const smallestTeam = GAME_CONFIG.TEAM_IDS.reduce((a, b) => 
+                        const smallestTeam = GAME_CONFIG.TEAM_IDS.reduce((a, b) =>
                             teamCounts[a] <= teamCounts[b] ? a : b);
-                            
+
                         updatedAiPlayers[aiId] = { username: generateAiName() };
                         updatedTeams[aiId] = smallestTeam;
                         console.log(`Host added AI player ${aiId} (${updatedAiPlayers[aiId].username}) to Team ${smallestTeam}`);
                         needsUpdate = true;
-                    }
-                }
-            }
-        } 
-        // Remove surplus AI if we have enough humans
-        else if (humanPlayerCount >= GAME_CONFIG.MIN_PLAYERS && aiPlayerCount > 0) {
-            // Calculate how many AI to remove
-            const surplusAI = Math.min(
-                aiPlayerCount,
-                totalPlayers - Math.max(GAME_CONFIG.MIN_PLAYERS, humanPlayerCount)
-            );
-            
-            if (surplusAI > 0) {
-                const aiIds = Object.keys(updatedAiPlayers);
-                for (let i = 0; i < surplusAI; i++) {
-                    if (aiIds.length > i) {
-                        const aiToRemove = aiIds[aiIds.length - 1 - i];
-                        delete updatedAiPlayers[aiToRemove];
-                        delete updatedTeams[aiToRemove];
-                        needsUpdate = true;
+                        addedCount++;
                     }
                 }
             }
         }
+        // Remove surplus AI ONLY if we have enough humans to meet the minimum player count without AI.
+        else if (humanPlayerCount >= GAME_CONFIG.MIN_PLAYERS && aiPlayerCount > 0) {
+            // Calculate how many AI to remove
+            const aiToRemoveCount = Math.min(
+                aiPlayerCount,
+                totalPlayers - Math.max(GAME_CONFIG.MIN_PLAYERS, humanPlayerCount) // Remove down to MIN_PLAYERS or human count, whichever is higher
+            );
+
+            if (aiToRemoveCount > 0) {
+                const aiIds = Object.keys(updatedAiPlayers);
+                // Remove from the end of the list for stability
+                for (let i = 0; i < aiToRemoveCount; i++) {
+                     const aiToRemoveId = aiIds[aiIds.length - 1 - i];
+                     if (aiToRemoveId && updatedAiPlayers[aiToRemoveId]) {
+                         console.log(`Host removing surplus AI player ${aiToRemoveId} (${updatedAiPlayers[aiToRemoveId].username})`);
+                         delete updatedAiPlayers[aiToRemoveId];
+                         delete updatedTeams[aiToRemoveId];
+                         needsUpdate = true;
+                     }
+                }
+            }
+        }
     }
-    
+
     return needsUpdate ? { aiPlayers: updatedAiPlayers, teams: updatedTeams } : null;
 }
