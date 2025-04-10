@@ -1,20 +1,24 @@
 body {
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start; 
     min-height: 100vh;
     background-color: #1a1a2e;
     font-family: sans-serif;
     color: #e0e0e0;
-    overflow: hidden;
+    padding: 20px;
+    box-sizing: border-box;
 }
 
 .container {
     text-align: center;
     background-color: #162447;
-    padding: 30px 40px;
+    padding: 20px 30px;
     border-radius: 15px;
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+    width: 100%;
+    max-width: 800px;
+    position: relative; 
 }
 
 h1 {
@@ -23,74 +27,113 @@ h1 {
     text-shadow: 0 0 5px #e43f5a;
 }
 
-#vampire-container {
-    width: 200px;
-    height: 250px;
-    margin: 20px auto;
-    transition: transform 0.3s ease-in-out;
+#game-area {
+    display: grid;
+    grid-template-areas:
+        "scenario players"
+        "input submissions"
+        "results results";
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
 }
 
-#vampire {
+#scenario-area { grid-area: scenario; background: #2a3b64; padding: 15px; border-radius: 8px; }
+#players-area { grid-area: players; background: #2a3b64; padding: 15px; border-radius: 8px; }
+#input-area { grid-area: input; background: #2a3b64; padding: 15px; border-radius: 8px; }
+#submissions-area { grid-area: submissions; background: #2a3b64; padding: 15px; border-radius: 8px; }
+#results-area { grid-area: results; background: #1f2a4d; padding: 15px; border-radius: 8px; margin-top: 10px; }
+
+#scenario-area h2,
+#players-area h2,
+#input-area h2, 
+#submissions-area h2,
+#results-area h2 {
+    color: #a8b2d1;
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 1.2em;
+    border-bottom: 1px solid #4a5a84;
+    padding-bottom: 5px;
+}
+
+#scenario-text {
+    min-height: 4em; 
+    font-size: 1.1em;
+    color: #e0e0e0;
+}
+
+#timer-text {
+    font-weight: bold;
+    color: #ffcc00;
+    min-height: 1.2em;
+}
+
+#player-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 50px;
+}
+
+.player-card {
+    background-color: #162447;
+    padding: 5px 10px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9em;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.player-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid #4a5a84;
+}
+
+.player-status {
+    margin-left: auto;
+    font-size: 1.5em; 
+    line-height: 1;
+}
+
+#input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#input-area h2 { display: none; } 
+
+#response-input {
     width: 100%;
-    height: 100%;
+    height: 80px;
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #4a5a84;
+    background-color: #e0e0e0;
+    color: #1a1a2e;
+    font-size: 1em;
+    box-sizing: border-box; 
+    resize: vertical;
 }
 
-/* Transitions for smooth changes */
-#eyes circle, #mouth polygon, #mouth path {
-    transition: all 0.3s ease-in-out;
+#response-input:disabled {
+    background-color: #555;
+    cursor: not-allowed;
 }
-.eye-glow {
-     transition: opacity 0.3s ease-in-out;
-}
-
-
-/* Fed State */
-#vampire.fed #pupil-left,
-#vampire.fed #pupil-right {
-    fill: red;
-}
-#vampire.fed .eye-glow {
-    opacity: 0.8;
-}
-
-#vampire.fed #mouth-line {
-    d: path("M 85 170 Q 100 195 115 170"); /* Wider smile */
-    stroke: #e43f5a;
-}
-
-#vampire.fed #fang-left,
-#vampire.fed #fang-right {
-    opacity: 1;
-    transform-origin: top center;
-    animation: grow-fangs 0.3s ease-in-out forwards;
-}
-
-@keyframes grow-fangs {
-    from { transform: scaleY(0); }
-    to { transform: scaleY(1); }
-}
-
-#vampire.fed {
-   animation: slight-shake 0.5s ease-in-out;
-}
-
-@keyframes slight-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-3px) rotate(-1deg); }
-  50% { transform: translateX(3px) rotate(1deg); }
-  75% { transform: translateX(-2px) rotate(-0.5deg); }
-}
-
 
 button {
-    padding: 12px 25px;
-    font-size: 1.1em;
+    padding: 10px 20px;
+    font-size: 1em;
     cursor: pointer;
     background-color: #e43f5a;
     color: white;
     border: none;
     border-radius: 5px;
-    margin-top: 20px;
     transition: background-color 0.2s ease, transform 0.1s ease;
     box-shadow: 0 4px 8px rgba(228, 63, 90, 0.3);
 }
@@ -104,16 +147,84 @@ button:active {
     background-color: #a0283d;
 }
 
-#status-text {
-    margin-top: 15px;
+button:disabled {
+    background-color: #555;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+
+#submission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100px;
+}
+
+.submission-item {
+    background-color: #162447;
+    padding: 10px;
+    border-radius: 5px;
+    font-style: italic;
+    color: #c0c0c0;
+}
+
+#judging-status, #winner-announcement, #winning-response, #judgement-text {
+    color: #e0e0e0;
+    margin: 5px 0;
+    min-height: 1.2em;
+}
+
+#judgement-text {
     font-style: italic;
     color: #aaa;
-    height: 1.2em; /* Reserve space */
-    transition: color 0.3s ease;
 }
 
-#status-text.active {
-    color: #e43f5a;
+
+#winner-announcement {
     font-weight: bold;
+    color: #50fa7b; 
+}
+#winning-response {
+    font-weight: bold;
+    font-size: 1.1em;
+    color: #ffcc00; 
+    background: rgba(255, 204, 0, 0.1);
+    padding: 5px;
+    border-radius: 4px;
+    display: inline-block;
 }
 
+
+/* Hide/Show elements based on game phase */
+.container[data-phase="waiting"] #game-area,
+.container[data-phase="loading"] #game-area {
+    opacity: 0.5;
+    pointer-events: none;
+}
+.container:not([data-phase="waiting"]):not([data-phase="loading"]) #waiting-overlay {
+    display: none;
+}
+
+.container:not([data-phase="submitting"]) #input-area { visibility: hidden; }
+.container:not([data-phase="judging"]) #judging-status { display: none; }
+.container:not([data-phase="judging"]):not([data-phase="results"]) #submissions-area { visibility: hidden; }
+.container:not([data-phase="results"]) #results-area { visibility: hidden; }
+
+
+#waiting-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(22, 36, 71, 0.8); 
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.5em;
+    color: #e0e0e0;
+    z-index: 10;
+    border-radius: 15px; 
+}

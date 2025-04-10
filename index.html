@@ -3,57 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cringe Vampire</title>
+    <title>Cringe Fest</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <h1>Cringe Vampire</h1>
-        <div id="vampire-container">
-            <svg id="vampire" viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <!-- Filter for glow effect -->
-                    <filter id="glow">
-                        <feGaussianBlur stdDeviation="3.5" result="coloredBlur"/>
-                        <feMerge>
-                            <feMergeNode in="coloredBlur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
-                    </filter>
-                </defs>
-                <!-- Head -->
-                <path d="M 50 100 A 50 60 0 1 1 150 100 L 150 200 A 50 50 0 0 1 100 250 A 50 50 0 0 1 50 200 Z" fill="#f0e0d0" stroke="#333" stroke-width="2"/>
-                <!-- Hair -->
-                <path d="M 50 100 Q 60 50 100 60 T 150 100 L 130 105 Q 100 80 70 105 Z" fill="#222" stroke="#333" stroke-width="1"/>
-                <path d="M 100 60 L 95 30 L 105 30 Z" fill="#222" stroke="#333" stroke-width="1"/> <!-- Widow's peak -->
+        <h1>Cringe Fest</h1>
 
-                <!-- Eyes -->
-                <g id="eyes">
-                    <circle cx="80" cy="130" r="10" fill="#fff" stroke="#333" stroke-width="1"/>
-                    <circle cx="120" cy="130" r="10" fill="#fff" stroke="#333" stroke-width="1"/>
-                    <circle id="pupil-left" cx="80" cy="130" r="5" fill="#500"/>
-                    <circle id="pupil-right" cx="120" cy="130" r="5" fill="#500"/>
-                    <!-- Glowing overlay (initially hidden) -->
-                    <circle cx="80" cy="130" r="11" fill="red" class="eye-glow" opacity="0" filter="url(#glow)"/>
-                    <circle cx="120" cy="130" r="11" fill="red" class="eye-glow" opacity="0" filter="url(#glow)"/>
-                </g>
+        <div id="game-area">
+            <div id="scenario-area">
+                <h2>Scenario:</h2>
+                <p id="scenario-text">Waiting for the game to start...</p>
+                <p id="timer-text"></p>
+            </div>
 
-                <!-- Mouth -->
-                <g id="mouth">
-                    <path id="mouth-line" d="M 85 170 Q 100 180 115 170" stroke="#333" stroke-width="2" fill="none"/>
-                    <!-- Fangs (initially hidden) -->
-                    <polygon id="fang-left" points="85,170 90,185 95,170" fill="#fff" stroke="#555" stroke-width="1" opacity="0"/>
-                    <polygon id="fang-right" points="115,170 110,185 105,170" fill="#fff" stroke="#555" stroke-width="1" opacity="0"/>
-                 </g>
+            <div id="players-area">
+                <h2>Players:</h2>
+                <div id="player-list"></div>
+            </div>
 
-                 <!-- Eyebrows -->
-                 <path d="M 70 115 Q 80 110 90 115" stroke="#222" stroke-width="3" fill="none"/>
-                 <path d="M 110 115 Q 120 110 130 115" stroke="#222" stroke-width="3" fill="none"/>
+            <div id="input-area">
+                <textarea id="response-input" placeholder="Enter your cringiest response..."></textarea>
+                <button id="submit-button">Submit Cringe</button>
+            </div>
 
-            </svg>
+             <div id="submissions-area">
+                <h2>Submissions:</h2>
+                <div id="submission-list"></div>
+                <p id="judging-status"></p>
+             </div>
+
+             <div id="results-area">
+                <h2>Results:</h2>
+                <p id="winner-announcement"></p>
+                <p id="winning-response"></p>
+                <p id="judgement-text"></p>
+             </div>
+
         </div>
-        <button id="feed-button">Feed Cringe</button>
-        <p id="status-text">The vampire sleeps...</p>
+
+        <div id="waiting-overlay">
+            <p>Waiting for players...</p>
+        </div>
+
     </div>
 
     <script src="script.js"></script>
