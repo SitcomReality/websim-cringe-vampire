@@ -37,7 +37,7 @@ const gameState = {
 async function initializeGame() {
     console.log("Initializing game...");
     container.dataset.phase = 'loading';
-    waitingOverlay.textContent = 'Connecting...';
+    waitingOverlay.textContent = 'Connecting...'; // Start with "Connecting..."
 
     try {
         // Initialize room connection
@@ -46,36 +46,43 @@ async function initializeGame() {
 
         await room.initialize();
         console.log("Connected! Client ID:", room.clientId);
-        waitingOverlay.textContent = 'Joining room...';
+        waitingOverlay.textContent = 'Joining room...'; // Change message *after* successful connection
 
-        // Set up subscriptions
+        // Set up subscriptions BEFORE attempting host election/state init
         room.subscribePresence(handlePresenceUpdate);
         room.subscribeRoomState(handleRoomStateUpdate);
         room.subscribePresenceUpdateRequests(handlePresenceUpdateRequest);
         room.onmessage = handleMessage;
 
-        // Host election / joining logic
-        // Use a small delay to allow initial presence/state sync
-        await new Promise(resolve => setTimeout(resolve, 200));
-
+        // Fetch the latest state and peers *after* initializing and setting up subscriptions
+        // This ensures we have the most recent data before making decisions.
         const currentRoomState = room.roomState;
         const currentPeers = room.peers;
         let isHost = false;
 
+        console.log("Initial Room State on join:", currentRoomState);
+        console.log("Initial Peers on join:", currentPeers);
+
+
+        // Host election / joining logic
         if (!currentRoomState?.hostClientId) {
-             // Potential race condition: multiple clients might try to become host.
-             // Use sorted IDs to deterministically elect the host.
-             const sortedPeerIds = Object.keys(currentPeers).sort();
-             if (sortedPeerIds.length > 0 && sortedPeerIds[0] === room.clientId) {
-                console.log("No host found. Electing myself as host.");
-                isHost = true;
-                // Host initializes essential room state
-                // Using updateRoomState will merge, ensure we set defaults correctly
+            // Deterministically elect the host based on sorted client IDs.
+            // Add a check for currentPeers existence.
+            const peerIds = currentPeers ? Object.keys(currentPeers) : [];
+            const sortedPeerIds = peerIds.sort();
+
+            console.log("Sorted Peer IDs for host election:", sortedPeerIds);
+
+            // Only attempt to become host if the peer list is not empty AND I am the first ID.
+            if (sortedPeerIds.length > 0 && sortedPeerIds[0] === room.clientId) {
+                console.log("No host found. Attempting to elect myself as host.");
+                // Update the room state to claim host role and initialize game state.
+                // Note: updateRoomState is fire-and-forget, state sync will confirm.
                 room.updateRoomState({
                     hostClientId: room.clientId,
-                    gamePhase: 'waiting',
+                    gamePhase: 'waiting', // Initialize phase
                     scenario: null,
-                    submissions: {}, // Use empty objects instead of null
+                    submissions: {},
                     results: null,
                     roundStartTime: null,
                     teams: {},
@@ -86,19 +93,38 @@ async function initializeGame() {
                     vampires: {},
                     gameWinner: null
                 });
-             } else {
-                 console.log("Waiting for host to initialize state...");
+                 // We assume immediate host status locally, but rely on state sync for confirmation.
+                isHost = true;
+                console.log("Sent update to claim host role and initialize state.");
+                // Immediately reflect host status locally for UI (will be corrected by state sync if needed)
+                 container.classList.add('is-host');
+                 // Manually trigger AI check for the new host
+                 const aiUpdate = manageAiPlayers({ gamePhase: 'waiting', aiPlayers: {}, teams: {}, hostClientId: room.clientId }, currentPeers);
+                 if(aiUpdate) {
+                     console.log("Initial AI Management update:", aiUpdate);
+                     room.updateRoomState(aiUpdate);
+                 }
+
+            } else if (sortedPeerIds.length === 0) {
+                 console.log("No peers found yet, waiting for state/presence updates.");
+                 // This might happen if the client initializes very quickly. Subscriptions should handle updates.
              }
+            else {
+                console.log("No host found, but I am not the first client. Waiting for host to initialize state.");
+                // The state subscription will handle receiving the initialized state from the actual host.
+            }
         } else {
+            // Host already exists
             console.log("Host already exists:", currentRoomState.hostClientId);
-            // If I am the host reconnecting, maybe assert control? For now, just log.
             if (currentRoomState.hostClientId === room.clientId) {
                 isHost = true;
                 console.log("Reconnected as host.");
-                 // Ensure essential state fields exist if reconnecting as host
-                 // Merging should handle this, but belt-and-suspenders approach:
+                 container.classList.add('is-host'); // Ensure host UI is set
+                 // Re-assert host and ensure default fields exist (merge with existing state)
+                 // This helps if the state somehow got corrupted or is missing fields.
                  room.updateRoomState({
-                     hostClientId: room.clientId, // Re-assert host
+                     hostClientId: room.clientId, // Re-assert host role
+                     // Merge essential fields, using existing values as defaults
                      gamePhase: currentRoomState.gamePhase || 'waiting',
                      teams: currentRoomState.teams || {},
                      aiPlayers: currentRoomState.aiPlayers || {},
@@ -107,35 +133,51 @@ async function initializeGame() {
                      vampires: currentRoomState.vampires || {},
                      gameWinner: currentRoomState.gameWinner || null,
                      submissions: currentRoomState.submissions || {},
-                     roundNumber: currentRoomState.roundNumber || 0
+                     roundNumber: currentRoomState.roundNumber || 0,
+                     scenario: currentRoomState.scenario || null,
+                     results: currentRoomState.results || null,
+                     roundStartTime: currentRoomState.roundStartTime || null
                  });
+                  // Manually trigger AI check on reconnect if in waiting phase
+                 if (currentRoomState.gamePhase === 'waiting') {
+                     const aiUpdate = manageAiPlayers(currentRoomState, currentPeers);
+                     if (aiUpdate) {
+                        console.log("Host Reconnect AI Management update:", aiUpdate);
+                        room.updateRoomState(aiUpdate);
+                     }
+                 }
+            } else {
+                console.log(`Joined as non-host. Current host: ${currentRoomState.hostClientId}`);
+                container.classList.remove('is-host'); // Ensure non-host UI
             }
-             // Update UI based on existing state immediately
+             // Update UI based on the state received *immediately* after connecting
+             // This helps show the correct state faster than waiting for the first subscription update.
              updateUIBasedOnState(currentRoomState, room.presence);
         }
 
-
         // Initialize my own presence with default values if not already set
+        // Ensure this happens *after* potential host initialization
         const myCurrentPresence = room.presence[room.clientId] || {};
+        const myTeam = room.roomState?.teams?.[room.clientId]; // Get assigned team if available
         room.updatePresence({
-            status: myCurrentPresence.status || 'waiting',
+            status: myCurrentPresence.status || 'waiting', // Default status
             score: myCurrentPresence.score || 0,
-            isVampire: myCurrentPresence.isVampire || false
+            isVampire: myCurrentPresence.isVampire || false,
+            team: myTeam // Include team in presence if known
         });
-
-         // Perform initial UI update and state check after setup
-         handleRoomStateUpdate(room.roomState); // Trigger initial state processing
-         handlePresenceUpdate(room.presence); // Trigger initial presence processing
 
         // Initialize sounds
         initSounds();
 
-        console.log("Initialization complete.");
-        // Waiting overlay will be hidden by updateUIBasedOnState when phase changes from 'loading'/'waiting'
+        console.log("Initialization sequence complete. Waiting for state/presence updates via subscriptions.");
+        // The waiting overlay should be hidden by updateUIBasedOnState triggered by subscriptions
+        // or the immediate call above if state was already present.
 
     } catch (error) {
         console.error("Initialization failed:", error);
-        waitingOverlay.textContent = `Connection failed: ${error.message}. Please refresh.`;
+        // Display a more specific error message if possible
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        waitingOverlay.textContent = `Connection failed: ${errorMsg}. Please refresh.`;
         container.dataset.phase = 'error'; // Add an error phase for clarity
     }
 }
