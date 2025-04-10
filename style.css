@@ -334,12 +334,41 @@ button:disabled {
     bottom: 0;
     background: rgba(22, 36, 71, 0.8); 
     display: flex;
+    flex-direction: column; 
     justify-content: center;
     align-items: center;
     font-size: 1.5em;
     color: #e0e0e0;
     z-index: 10;
     border-radius: 15px; 
+    gap: 15px; 
+}
+
+#start-now-button {
+    padding: 8px 15px;
+    font-size: 0.8em; 
+    background-color: #50fa7b; 
+    color: #1a1a2e; 
+    box-shadow: 0 4px 8px rgba(80, 250, 123, 0.3);
+}
+
+#start-now-button:hover {
+    background-color: #42e06e;
+}
+
+#start-now-button:active {
+    transform: scale(0.95);
+    background-color: #36c05d;
+}
+
+/* Hide host-only elements by default */
+.host-only {
+    display: none;
+}
+
+/* Show host-only elements if the container has the is-host attribute */
+.container.is-host .host-only {
+    display: block; 
 }
 
 /* Animations */

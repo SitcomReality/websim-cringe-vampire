@@ -12,9 +12,17 @@ function updateUIBasedOnState(roomState, presence) {
     const teams = roomState.teams || {};
     const scores = roomState.scores || {};
     const teamScores = roomState.teamScores || { A: 0, B: 0 };
+    const isHost = myClientId === roomState.hostClientId;
 
-    console.log(`Updating UI for phase: ${phase}`);
+    console.log(`Updating UI for phase: ${phase}, Is Host: ${isHost}`);
     container.dataset.phase = phase;
+
+    // Add/remove is-host class for CSS styling
+    if (isHost) {
+        container.classList.add('is-host');
+    } else {
+        container.classList.remove('is-host');
+    }
 
     // Update scores
     updateScoreDisplay(myPresence.score || scores[myClientId] || 0, teamScores); // Use roomState score as fallback
@@ -51,7 +59,7 @@ function updateUIBasedOnState(roomState, presence) {
     updateTimers(phase, roomState);
 
     // Update Waiting Overlay
-    updateWaitingOverlay(phase, gameState.room.peers, roomState.aiPlayers || {});
+    updateWaitingOverlay(phase, gameState.room.peers, roomState.aiPlayers || {}, isHost);
     
     // Update vampire animation if needed
     if (phase === 'results' && roomState.results) {
@@ -309,19 +317,38 @@ function updateTimers(phase, roomState) {
     }
 }
 
-function updateWaitingOverlay(phase, peers, aiPlayers) {
+function updateWaitingOverlay(phase, peers, aiPlayers, isHost) {
     const numHumans = Object.keys(peers).length;
     const numAI = Object.keys(aiPlayers).length;
     const totalPlayers = numHumans + numAI;
-    
+    const waitingText = waitingOverlay.querySelector('p');
+    const startButton = document.getElementById('start-now-button');
+
+    if (!waitingText || !startButton) return; // Safety check
+
+    let showStartButton = false;
+
     if (phase === 'waiting') {
         if (totalPlayers >= GAME_CONFIG.MIN_PLAYERS) {
-            waitingOverlay.textContent = `Starting game soon... (${totalPlayers} players)`;
+            waitingText.textContent = `Starting game soon... (${totalPlayers} players)`;
+            // Show start button only for the host when enough players are present
+            showStartButton = isHost;
         } else {
-            waitingOverlay.textContent = `Waiting for players... (${totalPlayers}/${GAME_CONFIG.MIN_PLAYERS})`;
+            waitingText.textContent = `Waiting for players... (${totalPlayers}/${GAME_CONFIG.MIN_PLAYERS})`;
         }
     } else if (phase === 'loading') {
-        waitingOverlay.textContent = 'Loading game...';
+        waitingText.textContent = 'Loading game...';
+    } else if (phase === 'starting') { // Added a temporary state display
+         waitingText.textContent = `Starting game soon... (${totalPlayers} players)`;
+         // Keep button visible if host clicked it or during auto-start countdown
+         showStartButton = isHost;
+    }
+
+    // Control visibility based on phase and host status
+    if (showStartButton && phase === 'waiting' && totalPlayers >= GAME_CONFIG.MIN_PLAYERS) {
+        startButton.style.display = 'block';
+    } else {
+        startButton.style.display = 'none';
     }
 }
 
@@ -441,4 +468,21 @@ function handleSubmitResponse() {
         submitRect.left + submitRect.width / 2,
         submitRect.top
     );
+}
+
+// Add event listener for the start now button
+const startNowButton = document.getElementById('start-now-button');
+if (startNowButton) {
+    startNowButton.addEventListener('click', handleStartNow);
+}
+
+function handleStartNow() {
+    console.log("Start Now button clicked by host.");
+    // Ensure the user is actually the host before proceeding
+    if (gameState.room && gameState.room.clientId === gameState.room.roomState?.hostClientId) {
+        clearTimers(); // Clear the auto-start timer
+        startNewRound(); // Start the round immediately
+    } else {
+        console.warn("Start Now button clicked, but user is not the host.");
+    }
 }

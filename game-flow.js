@@ -128,10 +128,16 @@ function checkGameStatus() {
         clearTimers(); // Clear any previous start timer
         console.log(`Host setting ${GAME_CONFIG.AUTO_START_DELAY}ms timer to start round.`);
         gameState.startGameTimeout = setTimeout(() => { // Use distinct name
-            startNewRound();
+            // Check again if still host and in waiting phase before auto-starting
+             if (gameState.room && gameState.room.clientId === gameState.room.roomState?.hostClientId && gameState.room.roomState?.gamePhase === 'waiting') {
+                 console.log("Auto-start timer finished, starting new round.");
+                 startNewRound();
+             } else {
+                 console.log("Auto-start timer finished, but conditions changed. Not starting automatically.");
+             }
         }, GAME_CONFIG.AUTO_START_DELAY);
-        // Update UI immediately to show "Starting soon..."
-        updateWaitingOverlay('starting', room.peers, aiPlayers || {});
+        // Update UI immediately to show "Starting soon..." and the button for the host
+        updateWaitingOverlay('waiting', room.peers, aiPlayers || {}, true); // Explicitly pass true for isHost here
     }
     // Check if we fell below min players while waiting
     else if (gamePhase === 'waiting' && totalPlayers < GAME_CONFIG.MIN_PLAYERS) {
