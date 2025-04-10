@@ -74,6 +74,7 @@ h1 {
     flex-wrap: wrap;
     gap: 10px;
     min-height: 50px;
+    justify-content: center; 
 }
 
 .player-card {
@@ -85,6 +86,21 @@ h1 {
     gap: 8px;
     font-size: 0.9em;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    border: 2px solid transparent; 
+    position: relative; 
+}
+
+.player-card[data-team="A"] {
+    border-color: #ff79c6; 
+}
+.player-card[data-team="B"] {
+    border-color: #8be9fd; 
+}
+.player-card[data-team="C"] {
+    border-color: #50fa7b; 
+}
+.player-card[data-team="D"] {
+    border-color: #f1fa8c; 
 }
 
 .player-avatar {
@@ -92,6 +108,22 @@ h1 {
     height: 24px;
     border-radius: 50%;
     border: 1px solid #4a5a84;
+}
+
+.player-card.ai-player::after {
+    content: '🤖';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    font-size: 0.8em;
+    background: #1a1a2e;
+    border-radius: 50%;
+    padding: 1px;
+    line-height: 1;
+}
+
+.player-username {
+    font-weight: bold;
 }
 
 .player-status {
@@ -154,7 +186,6 @@ button:disabled {
     transform: none;
 }
 
-
 #submission-list {
     display: flex;
     flex-direction: column;
@@ -179,8 +210,8 @@ button:disabled {
 #judgement-text {
     font-style: italic;
     color: #aaa;
+    margin-top: 10px; 
 }
-
 
 #winner-announcement {
     font-weight: bold;
@@ -196,7 +227,6 @@ button:disabled {
     display: inline-block;
 }
 
-
 /* Hide/Show elements based on game phase */
 .container[data-phase="waiting"] #game-area,
 .container[data-phase="loading"] #game-area {
@@ -211,7 +241,6 @@ button:disabled {
 .container:not([data-phase="judging"]) #judging-status { display: none; }
 .container:not([data-phase="judging"]):not([data-phase="results"]) #submissions-area { visibility: hidden; }
 .container:not([data-phase="results"]) #results-area { visibility: hidden; }
-
 
 #waiting-overlay {
     position: absolute;
